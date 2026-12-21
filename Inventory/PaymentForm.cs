@@ -81,10 +81,21 @@ namespace Inventory
             var index = rowsTable.RowCount;
             rowsTable.RowCount = index + 1;
             rowsTable.RowStyles.Add(new RowStyle(SizeType.Absolute, NotesHeight));
-            var panel = new FlowLayoutPanel { Dock = DockStyle.Fill, WrapContents = false, Margin = new Padding(3, 0, 0, 4), Padding = Padding.Empty };
+            // The notes share the width of the row evenly, so every one of them shows whatever the screen size / scaling
+            var panel = new TableLayoutPanel
+            {
+                Dock = DockStyle.Fill,
+                Margin = new Padding(3, 0, 0, 4),
+                Padding = Padding.Empty,
+                RowCount = 1,
+                ColumnCount = notes.Count,
+            };
+            panel.RowStyles.Add(new RowStyle(SizeType.Percent, 100F));
+            for (var i = 0; i < notes.Count; i++)
+                panel.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100F / notes.Count));
             for (var i = 0; i < notes.Count; i++)
             {
-                var note = new BanknoteButton(row.Currency.Code, notes[i], i);
+                var note = new BanknoteButton(row.Currency.Code, notes[i], i) { Dock = DockStyle.Fill };
                 note.MouseUp += (_, e) =>
                 {
                     if (e.Button == MouseButtons.Left) AddNote(row, note.Value);

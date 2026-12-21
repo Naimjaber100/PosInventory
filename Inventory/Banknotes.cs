@@ -136,7 +136,12 @@ namespace Inventory
                 using var codeFont = new Font("Segoe UI", 7F, FontStyle.Bold);
                 TextRenderer.DrawText(g, CurrencyCode, codeFont, new Rectangle(inner.X + 2, inner.Y + 1, 40, 12), Color.FromArgb(230, Color.White),
                     TextFormatFlags.Left | TextFormatFlags.NoPadding);
-                TextRenderer.DrawText(g, ValueText, Font, new Rectangle(inner.X, inner.Y + 8, inner.Width, inner.Height - 8), Color.White,
+                // A narrow note (many notes in the row) gets a smaller value text rather than a cut one
+                var valueBox = new Rectangle(inner.X, inner.Y + 8, inner.Width, inner.Height - 8);
+                var size = Font.Size;
+                while (size > 7F && TextRenderer.MeasureText(ValueText, Font).Width * size / Font.Size > valueBox.Width - 4) size -= 0.5F;
+                using var valueFont = size < Font.Size ? new Font(Font.FontFamily, size, Font.Style) : null;
+                TextRenderer.DrawText(g, ValueText, valueFont ?? Font, valueBox, Color.White,
                     TextFormatFlags.HorizontalCenter | TextFormatFlags.VerticalCenter | TextFormatFlags.NoPadding);
             }
 

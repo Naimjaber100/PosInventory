@@ -46,12 +46,56 @@ namespace Inventory
             foreach (var chip in new[] { allChip, inStockChip, lowChip, outChip }) chip.Click += stockChip_Click;
             StyleChips();
             ShowDetails(null);
+            // Readable minimum widths: on a small screen the list scrolls sideways instead of squeezing to "19..."
+            nameColumn.MinimumWidth = 150;
+            categoryColumn.MinimumWidth = 90;
+            stockColumn.MinimumWidth = 100;
+            priceColumn.MinimumWidth = 80;
+            statusColumn.MinimumWidth = 130;
+            bodyTable.Resize += (_, _) => ApplyResponsiveLayout();
         }
 
         private async void Item_Load(object? sender, EventArgs e)
         {
+            // Widths after DPI scaling, used as the "full size" of the side panes
+            _categoriesWidth = bodyTable.ColumnStyles[0].Width;
+            _detailsWidth = bodyTable.ColumnStyles[2].Width;
+            ApplyResponsiveLayout();
             await RefreshAllAsync();
         }
+
+        #region Responsive layout
+
+        private float _categoriesWidth;        // full widths of the side panes (0 until the form has loaded)
+        private float _detailsWidth;
+        private bool _detailsOpenedByUser;     // user pressed "Details" (keep it open even on a small screen)
+        private bool _detailsClosedByUser;     // user pressed X (keep it closed even on a large screen)
+
+        // Small screens (e.g. 1366x768 at 125%, next to the back-office menu): the categories pane gets
+        // narrower, the details pane closes (the "Details" button opens it) and the Category column hides,
+        // so the product list keeps enough room to be read.
+        private void ApplyResponsiveLayout()
+        {
+            if (_detailsWidth <= 0) return;
+            var scale = _detailsWidth / 340f;
+            var width = bodyTable.ClientSize.Width - bodyTable.Padding.Horizontal;
+
+            var categories = width < 1000 * scale ? 200 * scale : _categoriesWidth;
+            var roomForList = width - categories - _detailsWidth;
+            var showDetails = roomForList >= 620 * scale ? !_detailsClosedByUser : _detailsOpenedByUser;
+
+            bodyTable.SuspendLayout();
+            bodyTable.ColumnStyles[0].Width = categories;
+            bodyTable.ColumnStyles[2].Width = showDetails ? _detailsWidth : 0;
+            detailsCard.Visible = showDetails;
+            showDetailsButton.Visible = !showDetails;
+            bodyTable.ResumeLayout();
+
+            var listWidth = width - categories - (showDetails ? _detailsWidth : 0);
+            categoryColumn.Visible = listWidth >= 700 * scale;   // the details pane shows the category too
+        }
+
+        #endregion
 
         // Categories (item counts change too) and the current page
         private async Task RefreshAllAsync()
@@ -547,9 +591,9 @@ namespace Inventory
 
         private void SetDetailsVisible(bool visible)
         {
-            bodyTable.ColumnStyles[2].Width = visible ? 340 : 0;
-            detailsCard.Visible = visible;
-            showDetailsButton.Visible = !visible;
+            _detailsOpenedByUser = visible;
+            _detailsClosedByUser = !visible;
+            ApplyResponsiveLayout();
         }
 
         private async void detailEditButton_Click(object? sender, EventArgs e) => await EditSelectedAsync();
@@ -766,6 +810,8 @@ namespace Inventory
             g.SmoothingMode = SmoothingMode.AntiAlias;
             var r = e.CellBounds;
             var dim = !p.IsActive;
+            var savedClip = g.Save();
+            g.SetClip(r, CombineMode.Intersect);   // a wide badge must not draw over the next column
 
             if (col == nameColumn.Index)
             {
@@ -815,7 +861,7 @@ namespace Inventory
             {
                 // Barcode, then the Active switch on the right
                 using var font = new Font("Segoe UI", 9F);
-                TextRenderer.DrawText(g, p.Barcode ?? "—", font, new Rectangle(r.X + 6, r.Y, r.Width - 64, r.Height), dim ? Color.Gray : Dark,
+                TextRenderer.DrawText(g, p.Barcode ?? "—", font, new Rectangle(r.X + 6, r.Y, Math.Max(0, r.Width - 64), r.Height), dim ? Color.Gray : Dark,
                     TextFormatFlags.VerticalCenter | TextFormatFlags.EndEllipsis);
                 var track = new Rectangle(r.Right - 52, r.Y + (r.Height - 22) / 2, 42, 22);
                 using (var path = QuickButtonStyle.Rounded(track, 11))
@@ -823,6 +869,7 @@ namespace Inventory
                     g.FillPath(fill, path);
                 g.FillEllipse(Brushes.White, new Rectangle(p.IsActive ? track.Right - 20 : track.X + 2, track.Y + 2, 18, 18));
             }
+            g.Restore(savedClip);
             e.Handled = true;
         }
 

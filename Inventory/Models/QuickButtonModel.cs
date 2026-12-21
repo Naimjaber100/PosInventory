@@ -13,6 +13,7 @@ namespace Inventory.Models
         [Browsable(false)] public int SortOrder { get; set; }
         [Browsable(false)] public bool AskPrice { get; set; }     // the cashier types the price
         [Browsable(false)] public bool IsActive { get; set; } = true;
+        [Browsable(false)] public bool ShowPrice { get; set; } = true;   // the price shows under the name on the button
 
         /// <summary>What the button shows.</summary>
         [Browsable(false)] public string DisplayText => string.IsNullOrWhiteSpace(Caption) ? ItemName : Caption;

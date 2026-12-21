@@ -7,7 +7,8 @@ namespace Inventory
     // One look for quick buttons and tabs: on the cashier screen and in the back office preview
     public static class QuickButtonStyle
     {
-        public static readonly Color DefaultColor = Color.FromArgb(244, 246, 248);
+        // A light blue, framed in blue: the classic till button (a button with no color of its own, nor its tab)
+        public static readonly Color DefaultColor = Color.FromArgb(232, 239, 249);
         public static readonly Color Dark = Color.FromArgb(22, 32, 43);
         public static readonly Color Accent = Color.FromArgb(34, 139, 117);
 
@@ -15,7 +16,7 @@ namespace Inventory
         public const string ColumnsSetting = "pos_quick_columns";
         public const int DefaultColumns = 3;
         public const int MinColumns = 2;
-        public const int MaxColumns = 6;
+        public const int MaxColumns = 10;
 
         // Swatches offered in the back office
         public static readonly Color[] Palette =
@@ -57,19 +58,57 @@ namespace Inventory
         public static string PriceText(QuickButtonModel item) =>
             item.AskPrice ? "price?" : $"{item.SalePrice:#,0}{(item.IsWeighted ? " / " + item.BaseUnit : string.Empty)}";
 
+        /// <summary>The border of a button in the default color: a clear blue frame, like a cell of a grid.</summary>
+        public static readonly Color DefaultBorder = Color.FromArgb(120, 145, 185);
+
+        // Font sizes a button's text may take: the largest at which the whole text (wrapped on words) fits
+        private const float MaxFontSize = 11F, MinFontSize = 7.5F;
+
         public static void Apply(Button button, QuickButtonModel item, string? tabColor)
         {
             var back = ButtonColor(item, tabColor);
-            button.Text = $"{item.DisplayText}\n{PriceText(item)}";
+            // The name, wrapped on as many lines as needed; the price under it when the button shows it
+            button.Text = item.ShowPrice ? $"{item.DisplayText}\n{PriceText(item)}" : item.DisplayText;
             button.BackColor = back;
             button.ForeColor = TextColorFor(back);
-            button.Font = new Font("Segoe UI Semibold", 11F, FontStyle.Bold);
+            button.Font = new Font("Segoe UI Semibold", MaxFontSize, FontStyle.Bold);
             button.FlatStyle = FlatStyle.Flat;
             button.FlatAppearance.BorderSize = 1;
-            button.FlatAppearance.BorderColor = ControlPaint.Dark(back, 0.05f);
+            button.FlatAppearance.BorderColor = back.ToArgb() == DefaultColor.ToArgb() ? DefaultBorder : ControlPaint.Dark(back, 0.05f);
             button.UseVisualStyleBackColor = false;
             button.TabStop = false;
-            button.AutoEllipsis = true;
+            button.AutoEllipsis = false;
+            button.UseMnemonic = false;            // "&" in a name shows as is
+            button.TextAlign = ContentAlignment.MiddleCenter;
+            button.Padding = new Padding(1);
+            button.SizeChanged -= FitOnResize;
+            button.SizeChanged += FitOnResize;
+            FitText(button);
+        }
+
+        private static void FitOnResize(object? sender, EventArgs e)
+        {
+            if (sender is Button button) FitText(button);
+        }
+
+        /// <summary>Shrinks the button's font (11 down to 7.5 pt) until its whole text fits, wrapped on words.</summary>
+        public static void FitText(Button button)
+        {
+            var room = new Size(button.Width - 10, button.Height - 8);
+            if (room.Width <= 0 || room.Height <= 0 || string.IsNullOrEmpty(button.Text)) return;
+            const TextFormatFlags flags = TextFormatFlags.WordBreak | TextFormatFlags.TextBoxControl | TextFormatFlags.NoPrefix;
+
+            var size = MaxFontSize;
+            for (; size > MinFontSize; size -= 0.5F)
+            {
+                using var font = new Font(button.Font.FontFamily, size, button.Font.Style);
+                var needed = TextRenderer.MeasureText(button.Text, font, new Size(room.Width, int.MaxValue), flags);
+                if (needed.Width <= room.Width && needed.Height <= room.Height) break;
+            }
+            if (Math.Abs(button.Font.Size - size) < 0.01F) return;
+            var old = button.Font;
+            button.Font = new Font(old.FontFamily, size, old.Style);
+            old.Dispose();
         }
 
         /// <summary>A tab: outlined in its color; the open tab is filled with it.</summary>

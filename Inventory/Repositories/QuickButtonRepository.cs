@@ -64,7 +64,7 @@ namespace Inventory.Repositories
             return await GetListAsync<QuickButtonModel>(Procedures.GetQuickButtons, parameters);
         }
 
-        /// <summary>Saves a button's label, tab, color, ask price and show (moving it to another tab puts it at the end).</summary>
+        /// <summary>Saves a button's label, tab, color, ask price, show and show price (moving it to another tab puts it at the end).</summary>
         public async Task<int> SaveAsync(QuickButtonModel button)
         {
             var parameters = new DynamicParameters();
@@ -75,6 +75,7 @@ namespace Inventory.Repositories
             parameters.Add("p_color", button.Color, DbType.String);
             parameters.Add("p_ask_price", button.AskPrice);
             parameters.Add("p_is_active", button.IsActive);
+            parameters.Add("p_show_price", button.ShowPrice);
 
             return await GetSingleAsync<int>(Procedures.SaveQuickButton, parameters);
         }

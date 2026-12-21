@@ -8,6 +8,7 @@ namespace Inventory
     // What the cashier screen tells the customer's display, whatever kind it is (CustomerDisplay.Type in appsettings.json):
     //   "Screen": a second monitor (CustomerDisplayForm)
     //   "Pole":   a pole display (VFD, 2 lines of 20 characters) on a COM port / USB (PoleDisplay)
+    //   "Led":    an LED number display (8 digits, lamps Price / Total / Collect / Change) on a COM port (LedDisplay)
     public interface ICustomerDisplay
     {
         void ShowItem(PosLine line);
@@ -22,7 +23,141 @@ namespace Inventory
         public static ICustomerDisplay? Open(IBindingList lines) =>
             !AppConfig.CustomerDisplay.Enabled ? null
             : string.Equals(AppConfig.CustomerDisplay.Type, "Pole", StringComparison.OrdinalIgnoreCase) ? PoleDisplay.Open(AppConfig.CustomerDisplay)
+            : string.Equals(AppConfig.CustomerDisplay.Type, "Led", StringComparison.OrdinalIgnoreCase) ? LedDisplay.Open(AppConfig.CustomerDisplay)
             : CustomerDisplayForm.Open(lines);
+    }
+
+    // An LED number display (the 8 red digits on many POS stations, with the lamps Price / Total / Collect / Change),
+    // on a COM port (built in: often COM1..COM4; Device Manager > Ports). Most of them speak the same commands:
+    //   ESC @           reset              CLR (0C)          clear
+    //   ESC Q A n.. CR  show the number    ESC s x           lamp: '0' none, '1' price, '2' total, '3' collect, '4' change
+    //   no sale  ->  0, no lamp
+    //   an item  ->  its line total, lamp Price      (then the sale total, lamp Total, after a moment)
+    //   the sale ->  the total, lamp Total
+    //   paid     ->  the change, lamp Change (no change: what was collected, lamp Collect)
+    // Digits and one '.' only, 8 at most (bigger amounts show their last 8 digits). Unplugged or wrong port never
+    // stops a sale: the number is skipped and the port is opened again at the next change.
+    public sealed class LedDisplay : ICustomerDisplay
+    {
+        private const int Digits = 8;
+        private const char LampNone = '0', LampPrice = '1', LampTotal = '2', LampCollect = '3', LampChange = '4';
+
+        private readonly CustomerDisplaySettings _settings;
+        private readonly System.Windows.Forms.Timer _timer = new() { Interval = 1000 };
+        private SerialPort? _port;
+        private DateTime? _backToTotalAt, _thanksUntil;
+        private string _total = "0";
+
+        public static LedDisplay? Open(CustomerDisplaySettings settings)
+        {
+            if (string.IsNullOrWhiteSpace(settings.Port)) return null;
+            var display = new LedDisplay(settings);
+            display.Show("0", LampNone);
+            return display;
+        }
+
+        private LedDisplay(CustomerDisplaySettings settings)
+        {
+            _settings = settings;
+            _timer.Tick += (_, _) =>
+            {
+                var now = DateTime.Now;
+                if (_backToTotalAt is { } back && now >= back)
+                {
+                    _backToTotalAt = null;
+                    Show(_total, LampTotal);
+                }
+                if (_thanksUntil is { } until && now >= until)
+                {
+                    _thanksUntil = null;
+                    Show("0", LampNone);
+                }
+            };
+            _timer.Start();
+        }
+
+        // The item's price for 2 seconds, then the total of the sale again
+        public void ShowItem(PosLine line)
+        {
+            if (_thanksUntil != null) return;
+            Show(Number(line.LineTotal), LampPrice);
+            _backToTotalAt = DateTime.Now.AddSeconds(2);
+        }
+
+        public void ShowTotals(int lineCount, decimal discount, decimal total, CurrencySet currencies, bool isReturn)
+        {
+            if (lineCount == 0)
+            {
+                if (_thanksUntil == null) { _backToTotalAt = null; _total = "0"; Show("0", LampNone); }
+                return;
+            }
+            _thanksUntil = null;
+            _total = Number(total);
+            if (_backToTotalAt == null) Show(_total, LampTotal);   // an item's price stays its 2 seconds
+        }
+
+        public void ShowThanks(decimal total, decimal? change, CurrencySet currencies)
+        {
+            _backToTotalAt = null;
+            if (change is > 0) Show(Number(change.Value), LampChange);
+            else Show(Number(total), LampCollect);
+            _thanksUntil = DateTime.Now.AddSeconds(Math.Max(3, _settings.ThankYouSeconds));
+        }
+
+        public void Close()
+        {
+            _timer.Dispose();
+            try
+            {
+                if (_port?.IsOpen == true) Send(new byte[] { 0x1B, 0x40, 0x0C });
+                _port?.Dispose();
+            }
+            catch { /* closing anyway */ }
+            _port = null;
+        }
+
+        // 1,250,000 -> "1250000"; 12.5 -> "12.50" when the currency has decimals; a refund shows without its sign
+        private static string Number(decimal amount)
+        {
+            amount = Math.Abs(amount);
+            var text = amount % 1 == 0
+                ? amount.ToString("0", System.Globalization.CultureInfo.InvariantCulture)
+                : amount.ToString("0.00", System.Globalization.CultureInfo.InvariantCulture);
+            var digits = text.Count(char.IsDigit);
+            while (digits > Digits) { text = text[1..]; digits = text.Count(char.IsDigit); }   // the last 8 digits
+            return text.TrimStart('.');
+        }
+
+        private void Show(string number, char lamp)
+        {
+            var bytes = new List<byte> { 0x0C };                                  // clear
+            bytes.AddRange(new byte[] { 0x1B, 0x51, 0x41 });                      // ESC Q A
+            bytes.AddRange(Encoding.ASCII.GetBytes(number));
+            bytes.Add(0x0D);                                                      // CR
+            bytes.AddRange(new byte[] { 0x1B, 0x73, (byte)lamp });                // ESC s x: the lamp
+            Send(bytes.ToArray());
+        }
+
+        private void Send(byte[] bytes)
+        {
+            try
+            {
+                if (_port is not { IsOpen: true })
+                {
+                    _port?.Dispose();
+                    _port = new SerialPort(_settings.Port!.Trim(), _settings.BaudRate, Parity.None, 8, StopBits.One) { WriteTimeout = 500 };
+                    _port.Open();
+                    _port.Write(new byte[] { 0x1B, 0x40 }, 0, 2);                 // ESC @: reset
+                }
+                _port.Write(bytes, 0, bytes.Length);
+            }
+            catch
+            {
+                // Unplugged, wrong port or busy: the sale goes on; the next change tries again
+                try { _port?.Dispose(); } catch { /* already gone */ }
+                _port = null;
+            }
+        }
     }
 
     // A pole display (VFD) with 2 lines: USB ones show up as a COM port (Windows Device Manager > Ports).

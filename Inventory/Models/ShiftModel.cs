@@ -28,7 +28,7 @@ namespace Inventory.Models
         [DisplayName("Returns")] public int Returns { get; set; }
         [DisplayName("Sales")] public decimal SalesLbp { get; set; }
         [DisplayName("Refunds")] public decimal RefundsLbp { get; set; }
-        [Browsable(false)] public decimal ProfitLbp { get; set; }
+        [DisplayName("Profit")] public decimal ProfitLbp { get; set; }
         [DisplayName("Card")] public decimal CardLbp { get; set; }
         [DisplayName("On account")] public decimal OnAccountLbp { get; set; }
         [Browsable(false)] public decimal ClientCashLbp { get; set; }

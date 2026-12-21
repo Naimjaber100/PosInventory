@@ -29,6 +29,8 @@ namespace Inventory
         private const string HomeIcon = "", ItemIcon = "", PeopleIcon = "", CartIcon = "", PageIcon = "",
             ChartIcon = "", SettingsIcon = "", CashierIcon = "", ChevronDown = "", ChevronRight = "";
 
+        private const string SignOutIcon = "";
+
         private Label _companyLabel = null!, _updatedLabel = null!, _databaseLabel = null!, _printerLabel = null!, _readyLabel = null!;
         private StatCard _salesCard = null!, _ordersCard = null!, _stockCard = null!, _customersCard = null!;
         private BarChart _chart = null!;
@@ -41,6 +43,16 @@ namespace Inventory
         private Button _dashboardButton = null!, _itemsButton = null!, _clientsButton = null!, _invoiceButton = null!;
         private List<Button> _reportButtons = new();
         private Button? _selectedNav;
+
+        // The menu can be closed to its icons only (« at the top), and opened again (»)
+        private const int SidebarWidth = 250, SidebarCollapsedWidth = 72, CollapsedNavWidth = 52;
+        private bool _sidebarCollapsed;
+        private FlowLayoutPanel _nav = null!;
+        private Panel _logo = null!;
+        private Label _backOfficeLabel = null!, _userLabel = null!;
+        private Button _collapseButton = null!, _cashierButton = null!, _logOutButton = null!;
+        private readonly Dictionary<Button, string> _navTexts = new();
+        private readonly ToolTip _navTips = new() { InitialDelay = 300 };
 
         // The page showing in place of the dashboard (a list form shown inside this window), or null
         private Form? _page;
@@ -107,10 +119,17 @@ namespace Inventory
         private void BuildSidebar()
         {
             // Company name on top
-            var logo = new Panel { Dock = DockStyle.Top, Height = 92 };
+            var logo = _logo = new Panel { Dock = DockStyle.Top, Height = 92 };
             logo.Paint += (_, e) =>
             {
                 e.Graphics.SmoothingMode = SmoothingMode.AntiAlias;
+                if (_sidebarCollapsed)
+                {
+                    // Closed: only the » button (centered) and the line under it
+                    using var thin = new Pen(Color.FromArgb(44, 58, 76));
+                    e.Graphics.DrawLine(thin, 12, logo.Height - 1, logo.Width - 12, logo.Height - 1);
+                    return;
+                }
                 using var circle = new SolidBrush(Blue);
                 e.Graphics.FillEllipse(circle, 20, 24, 44, 44);
                 using var iconFont = new Font(StatCard.IconFont, 15F);
@@ -123,15 +142,38 @@ namespace Inventory
             {
                 Text = "My Store",
                 Location = new Point(74, 24),
-                Size = new Size(168, 26),
+                Size = new Size(128, 26),
                 ForeColor = Color.White,
                 Font = new Font("Segoe UI Semibold", 13F, FontStyle.Bold),
                 AutoEllipsis = true,
             };
             logo.Controls.Add(_companyLabel);
-            logo.Controls.Add(new Label { Text = "Back office", Location = new Point(76, 50), AutoSize = true, ForeColor = Color.FromArgb(130, 150, 180), Font = new Font("Segoe UI", 9F) });
+            _backOfficeLabel = new Label { Text = "Back office", Location = new Point(76, 50), AutoSize = true, ForeColor = Color.FromArgb(130, 150, 180), Font = new Font("Segoe UI", 9F) };
+            logo.Controls.Add(_backOfficeLabel);
 
-            var nav = new FlowLayoutPanel
+            // « closes the menu to its icons, » opens it again
+            _collapseButton = new Button
+            {
+                Text = "«",
+                Size = new Size(36, 36),
+                FlatStyle = FlatStyle.Flat,
+                BackColor = Sidebar,
+                ForeColor = SidebarText,
+                Font = new Font("Segoe UI", 16F, FontStyle.Bold),
+                TextAlign = ContentAlignment.MiddleCenter,
+                Padding = Padding.Empty,
+                TabStop = false,
+                UseVisualStyleBackColor = false,
+                Cursor = Cursors.Hand,
+            };
+            _collapseButton.FlatAppearance.BorderSize = 0;
+            _collapseButton.FlatAppearance.MouseOverBackColor = SidebarHover;
+            _collapseButton.FlatAppearance.MouseDownBackColor = SidebarSelected;
+            _collapseButton.Click += (_, _) => SetSidebarCollapsed(!_sidebarCollapsed);
+            logo.Controls.Add(_collapseButton);
+            logo.Resize += (_, _) => PlaceCollapseButton();
+
+            var nav = _nav = new FlowLayoutPanel
             {
                 Dock = DockStyle.Fill,
                 FlowDirection = FlowDirection.TopDown,
@@ -183,7 +225,7 @@ namespace Inventory
 
             // Cashier and who is logged in, at the bottom
             var bottom = new Panel { Dock = DockStyle.Bottom, Height = 148, Padding = new Padding(12, 8, 12, 10) };
-            var cashier = new Button
+            var cashier = _cashierButton = new Button
             {
                 Text = "Cashier   (F12)",
                 Dock = DockStyle.Top,
@@ -200,10 +242,11 @@ namespace Inventory
             };
             cashier.FlatAppearance.BorderSize = 0;
             cashier.FlatAppearance.MouseOverBackColor = Color.FromArgb(28, 140, 78);
-            cashier.Paint += (_, e) => DrawIcon(e.Graphics, CashierIcon, new Rectangle(16, 0, 30, cashier.Height), Color.White, 15F);
+            cashier.Paint += (_, e) => DrawIcon(e.Graphics, CashierIcon,
+                _sidebarCollapsed ? new Rectangle(0, 0, cashier.Width, cashier.Height) : new Rectangle(16, 0, 30, cashier.Height), Color.White, 15F);
             cashier.Click += (_, _) => OpenCashier();
 
-            var logOut = new Button
+            var logOut = _logOutButton = new Button
             {
                 Text = "Log out",
                 Dock = DockStyle.Bottom,
@@ -219,7 +262,7 @@ namespace Inventory
             logOut.FlatAppearance.BorderColor = Color.FromArgb(70, 84, 104);
             logOut.FlatAppearance.MouseOverBackColor = SidebarHover;
             logOut.Click += (_, _) => AppSession.LogOut();
-            var user = new Label
+            var user = _userLabel = new Label
             {
                 Text = $"Logged in as: {AppSession.UserName}",
                 Dock = DockStyle.Bottom,
@@ -237,6 +280,59 @@ namespace Inventory
             sidebarPanel.Controls.Add(nav);
             sidebarPanel.Controls.Add(bottom);
             sidebarPanel.Controls.Add(logo);
+
+            foreach (var button in nav.Controls.OfType<Button>()) _navTexts[button] = button.Text;
+            _navTips.SetToolTip(_collapseButton, "Close the menu");
+            PlaceCollapseButton();
+        }
+
+        // Closed: the menu is only its icons (the name of each shows when the mouse is on it); open: as it was
+        private void SetSidebarCollapsed(bool collapsed)
+        {
+            if (_sidebarCollapsed == collapsed) return;
+            _sidebarCollapsed = collapsed;
+            SuspendLayout();
+            sidebarPanel.SuspendLayout();
+            _nav.SuspendLayout();
+
+            if (collapsed) OpenGroup(null);   // the pages under a group have no icon: they show when the menu is open
+            sidebarPanel.Width = collapsed ? SidebarCollapsedWidth : SidebarWidth;
+            _nav.Padding = collapsed ? new Padding(10, 10, 0, 8) : new Padding(12, 10, 0, 8);
+            foreach (var (button, text) in _navTexts)
+            {
+                var child = _groups.Any(g => g.Pages.Contains(button));
+                if (child) continue;
+                button.Text = collapsed ? string.Empty : text;
+                button.Width = collapsed ? CollapsedNavWidth : NavWidth;
+                button.Padding = collapsed ? Padding.Empty : new Padding(46, 0, 0, 0);
+                _navTips.SetToolTip(button, collapsed ? text : null);
+            }
+
+            _companyLabel.Visible = _backOfficeLabel.Visible = !collapsed;
+            _userLabel.Visible = !collapsed;
+            _cashierButton.Text = collapsed ? string.Empty : "Cashier   (F12)";
+            _cashierButton.Padding = collapsed ? Padding.Empty : new Padding(52, 0, 0, 0);
+            _navTips.SetToolTip(_cashierButton, collapsed ? "Cashier (F12)" : null);
+            _logOutButton.Text = collapsed ? SignOutIcon : "Log out";
+            _logOutButton.Font = collapsed ? new Font(StatCard.IconFont, 12F) : new Font("Segoe UI", 10F);
+            _navTips.SetToolTip(_logOutButton, collapsed ? "Log out" : null);
+            _collapseButton.Text = collapsed ? "»" : "«";
+            _navTips.SetToolTip(_collapseButton, collapsed ? "Open the menu" : "Close the menu");
+
+            _nav.ResumeLayout();
+            sidebarPanel.ResumeLayout();
+            ResumeLayout();
+            PlaceCollapseButton();
+            sidebarPanel.Invalidate(true);
+        }
+
+        // Open: top right of the logo, beside the company name; closed: in the middle of the narrow menu
+        private void PlaceCollapseButton()
+        {
+            var b = _collapseButton;
+            b.Location = _sidebarCollapsed
+                ? new Point((_logo.Width - b.Width) / 2, (_logo.Height - b.Height) / 2)
+                : new Point(_logo.Width - b.Width - 10, 20);
         }
 
         // A menu line that opens a page
@@ -257,6 +353,7 @@ namespace Inventory
             group.Paint += (_, e) =>
             {
                 DrawIcon(e.Graphics, icon, new Rectangle(12, 0, 30, group.Height), SidebarText, 14F);
+                if (_sidebarCollapsed) return;   // closed menu: the icon only
                 var open = children.Count > 0 && children[0].Visible;
                 DrawIcon(e.Graphics, open ? ChevronDown : ChevronRight, new Rectangle(group.Width - 34, 0, 24, group.Height), Color.FromArgb(130, 150, 180), 8F);
             };
@@ -270,7 +367,12 @@ namespace Inventory
                 children.Add(child);
             }
             _groups.Add((group, children));
-            group.Click += (_, _) => OpenGroup(children[0].Visible ? null : group);
+            group.Click += (_, _) =>
+            {
+                // On a closed menu a group opens the menu with its pages showing
+                if (_sidebarCollapsed) { SetSidebarCollapsed(false); OpenGroup(group); return; }
+                OpenGroup(children[0].Visible ? null : group);
+            };
             return children;
         }
 
@@ -298,7 +400,7 @@ namespace Inventory
             _selectedNav = button;
             button.BackColor = SidebarSelected;
             button.FlatAppearance.MouseOverBackColor = SidebarSelected;
-            if (_groups.FirstOrDefault(g => g.Pages.Contains(button)).Group is { } group && !button.Visible) OpenGroup(group);
+            if (!_sidebarCollapsed && _groups.FirstOrDefault(g => g.Pages.Contains(button)).Group is { } group && !button.Visible) OpenGroup(group);
         }
 
         private static Button NewNavButton(string text, bool child)

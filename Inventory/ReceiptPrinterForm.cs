@@ -50,6 +50,7 @@ namespace Inventory
             PrinterName = printerCombo.Text.Trim(),
             PaperWidthMm = paperCombo.SelectedIndex == 1 ? 58 : 80,
             EscPos = ReceiptSettings.FromConfig?.EscPos ?? true,   // set in appsettings.json only
+            OpenDrawer = ReceiptSettings.FromConfig?.OpenDrawer ?? true,   // set in appsettings.json only
             Copies = (int)copiesInput.Value,
             PrintAfterSale = autoCheck.Checked,
             Footer = footerText.Text.Trim(),

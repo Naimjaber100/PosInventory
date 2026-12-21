@@ -16,7 +16,8 @@ namespace Inventory
     {
         public bool Enabled { get; set; } = true;
 
-        /// <summary>"Screen" = a second monitor (this window); "Pole" = a pole display on a COM port (PoleDisplay).</summary>
+        /// <summary>"Screen" = a second monitor (this window); "Pole" = a pole display on a COM port (PoleDisplay);
+        /// "Led" = an 8-digit LED number display on a COM port (LedDisplay; usually BaudRate 2400).</summary>
         public string Type { get; set; } = "Screen";
 
         // Pole display only: its COM port (Device Manager > Ports), speed, command set ("EscPos" or "CD5220"), characters per line

@@ -77,6 +77,15 @@ namespace Inventory
                 AutoEllipsis = true,
             };
             totalsTable.Controls.Add(_promoLabel, 0, 3);
+            // After the new size is laid out (the buttons have their sizes), fit the fonts of the left side
+            bottomTable.Resize += (_, _) => { if (IsHandleCreated) BeginInvoke(FitLeftSide); };
+            Shown += (_, _) => FitLeftSide();
+            // The number columns of the grid always show their amounts whole; the item name takes what is left
+            linesGrid.Resize += (_, _) => FitGridColumns();
+            _lines.ListChanged += (_, _) => { if (IsHandleCreated) BeginInvoke(FitGridColumns); };
+            // "4 x 65,000 = 260,000" shrinks its font instead of being cut
+            lastItemPrice.TextChanged += (_, _) => FitFont(lastItemPrice, lastItemPrice.Text, lastItemPrice.ClientSize.Width - 4, lastItemPrice.ClientSize.Height);
+            lastItemPrice.Resize += (_, _) => FitFont(lastItemPrice, lastItemPrice.Text, lastItemPrice.ClientSize.Width - 4, lastItemPrice.ClientSize.Height);
 
             // The grid is bound first: it must know a new line before the promotions change it
             linesGrid.DataSource = _lines;
@@ -193,6 +202,7 @@ namespace Inventory
         {
             _lastSaleId = saleId;
             var settings = ReceiptSettings.Current;
+            if (!reprint) OpenDrawer(settings);   // every invoice, even when the receipt does not print
             if (!reprint && (settings == null || !settings.Enabled || !settings.PrintAfterSale)) return;   // off on this station: nothing to say
             if (!reprint && settings is { HasPrinter: false })
             {
@@ -203,6 +213,23 @@ namespace Inventory
             var problem = await ReceiptPrinter.PrintSaleAsync(saleId, _currencies);
             if (problem != null) ShowStatus(problem + "  ·  Ctrl+P to print it again", Color.Khaki);
             else if (reprint) ShowStatus("Receipt printed again.", Color.Gainsboro);
+        }
+
+        // The cash drawer is plugged into the receipt printer: it opens on the printer's command, sent on its own
+        // (not with the receipt), so it opens also when printing is off (ReceiptPrinter Enabled / PrintAfterSale false).
+        // Off with "OpenDrawer": false. A problem only shows in the status line.
+        private async void OpenDrawer(ReceiptSettings? settings)
+        {
+            var printer = settings?.PrinterName.Trim();
+            if (settings is not { OpenDrawer: true } || string.IsNullOrEmpty(printer)) return;
+            try
+            {
+                await Task.Run(() => EscPosPrinter.OpenDrawer(printer));
+            }
+            catch (Exception ex)
+            {
+                ShowStatus("The cash drawer did not open: " + ex.Message, Color.Khaki);
+            }
         }
 
         private void ReprintLast()
@@ -581,8 +608,8 @@ namespace Inventory
         private void SizeQuickButtons()
         {
             var width = quickPanel.ClientSize.Width - quickPanel.Padding.Horizontal - SystemInformation.VerticalScrollBarWidth;
-            var buttonWidth = Math.Max(80, width / _quickColumns - 6);
-            var buttonHeight = Math.Clamp(buttonWidth * 3 / 5, 64, 100);
+            var buttonWidth = Math.Max(60, width / _quickColumns - 6);
+            var buttonHeight = Math.Clamp(buttonWidth * 7 / 10, 56, 100);
             foreach (var button in quickPanel.Controls.OfType<Button>())
                 button.Size = new Size(buttonWidth, buttonHeight);
 
@@ -1187,10 +1214,52 @@ namespace Inventory
             subTotalValue.Text = sub.ToString("#,0");
             totalValue.Text = total.ToString("#,0");
             totalUsdValue.Text = _currencies.FormatSecond(total);
+            FitLeftSide();
 
             // The customer sees the same total, and what the discounts and promotions take off
             var saved = _lines.Sum(l => l.TotalDiscount) + (validDiscount ? discount : 0) + _promoDiscount;
             _display?.ShowTotals(_lines.Count, saved, total, _currencies, _returnMode);
+        }
+
+        // The left side is the narrow one (the quick buttons have the room): the captions column of the totals takes a
+        // share of the width, and the amounts and the keypad / action buttons shrink their font when their text would
+        // not show whole, back to their own size when there is room again. Called on resize and when the totals change.
+        private readonly Dictionary<Control, float> _designFontSize = new();
+
+        private void FitLeftSide()
+        {
+            if (bottomTable.Width <= 0) return;
+            totalsTable.ColumnStyles[0].Width = Math.Clamp(totalsTable.Width * 0.34F, 95F, 150F);
+
+            foreach (var label in new[] { totalValue, subTotalValue, totalUsdValue })
+                FitFont(label, label.Text, label.ClientSize.Width - 4, label.ClientSize.Height);
+            foreach (var button in Descendants(bottomTable).OfType<Button>())
+                FitFont(button, button.Text, button.ClientSize.Width - 10, button.ClientSize.Height - 6);
+        }
+
+        private void FitFont(Control control, string text, int width, int height)
+        {
+            if (width <= 0 || height <= 0 || string.IsNullOrEmpty(text)) return;
+            if (!_designFontSize.TryGetValue(control, out var max)) _designFontSize[control] = max = control.Font.Size;
+
+            var size = max;
+            for (; size > 8F; size -= 0.5F)
+            {
+                using var font = new Font(control.Font.FontFamily, size, control.Font.Style);
+                var needed = TextRenderer.MeasureText(text, font, Size.Empty, TextFormatFlags.NoPrefix);
+                if (needed.Width <= width && needed.Height <= height) break;
+            }
+            if (Math.Abs(control.Font.Size - size) < 0.01F) return;
+            control.Font = new Font(control.Font.FontFamily, size, control.Font.Style);
+        }
+
+        private static IEnumerable<Control> Descendants(Control parent)
+        {
+            foreach (Control child in parent.Controls)
+            {
+                yield return child;
+                foreach (var inner in Descendants(child)) yield return inner;
+            }
         }
 
         private void linesGrid_DataBindingComplete(object? sender, DataGridViewBindingCompleteEventArgs e)
@@ -1207,6 +1276,38 @@ namespace Inventory
             if (linesGrid.Columns[nameof(PosLine.ItemName)] is { } name) name.FillWeight = 60;
             if (linesGrid.Columns[nameof(PosLine.LineTotal)] is { } total)
                 total.DefaultCellStyle.Font = new Font(linesGrid.Font, FontStyle.Bold);
+            FitGridColumns();
+        }
+
+        // Each number column gets the width of its widest text (header or amount); the item name keeps at least a
+        // third of the grid. If the grid is too narrow even so, the numbers win: the name is the one cut with "...".
+        private void FitGridColumns()
+        {
+            if (linesGrid.Columns.Count == 0 || linesGrid.ClientSize.Width <= 0) return;
+            const int padding = 16;
+            var numbersWidth = 0;
+            foreach (DataGridViewColumn column in linesGrid.Columns)
+            {
+                if (!column.Visible || column.ValueType != typeof(decimal)) continue;
+                var font = column.DefaultCellStyle.Font ?? linesGrid.Font;
+                var widest = TextRenderer.MeasureText(column.HeaderText, linesGrid.ColumnHeadersDefaultCellStyle.Font ?? linesGrid.Font).Width;
+                foreach (DataGridViewRow row in linesGrid.Rows)
+                {
+                    var text = row.Cells[column.Index].FormattedValue?.ToString();
+                    if (!string.IsNullOrEmpty(text))
+                        widest = Math.Max(widest, TextRenderer.MeasureText(text, font).Width);
+                }
+                var width = widest + padding;
+                column.MinimumWidth = Math.Max(2, width);
+                column.FillWeight = width;   // no more than it needs: the rest goes to the name
+                numbersWidth += width;
+            }
+            if (linesGrid.Columns[nameof(PosLine.ItemName)] is { } name)
+            {
+                var available = linesGrid.ClientSize.Width - numbersWidth - (linesGrid.RowHeadersVisible ? linesGrid.RowHeadersWidth : 0) - 4;
+                name.MinimumWidth = 2;
+                name.FillWeight = Math.Max(1, available);
+            }
         }
 
         #endregion

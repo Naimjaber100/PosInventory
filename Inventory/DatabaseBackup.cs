@@ -35,7 +35,7 @@ namespace Inventory
         {
             var path = Path.Combine(AppContext.BaseDirectory, "appsettings.json");
             JsonObject root;
-            try { root = File.Exists(path) ? JsonNode.Parse(File.ReadAllText(path)) as JsonObject ?? new JsonObject() : new JsonObject(); }
+            try { root = File.Exists(path) ? JsonNode.Parse(File.ReadAllText(path), documentOptions: new JsonDocumentOptions { CommentHandling = JsonCommentHandling.Skip, AllowTrailingCommas = true }) as JsonObject ?? new JsonObject() : new JsonObject(); }
             catch (JsonException) { root = new JsonObject(); }
             root[Section] = new JsonObject { ["Folder"] = Folder.Trim(), ["PgDumpPath"] = PgDumpPath.Trim(), ["KeepLast"] = KeepLast };
             try

@@ -234,9 +234,10 @@ namespace Inventory
             _editingPosted = true;
             ShowTitle();
             ApplyReadOnly();
-            // Making the grid read-only cleared its columns' own read-only marks: only Qty, Unit cost and Discount can be typed in
+            // Making the grid read-only cleared its columns' own read-only marks: only Qty, Unit cost, Discount and Line total can be typed in
             foreach (DataGridViewColumn column in linesGrid.Columns)
-                column.ReadOnly = column.DataPropertyName is not (nameof(PurchaseEditLine.Quantity) or nameof(PurchaseEditLine.UnitCost) or nameof(PurchaseEditLine.Discount));
+                column.ReadOnly = column.DataPropertyName is not (nameof(PurchaseEditLine.Quantity) or nameof(PurchaseEditLine.UnitCost)
+                                                                  or nameof(PurchaseEditLine.Discount) or nameof(PurchaseEditLine.LineTotal));
             linesGrid_DataBindingComplete(linesGrid, new DataGridViewBindingCompleteEventArgs(ListChangedType.Reset));
             if (_header.ReturnOfId == null) supplierCombo.Focus(); else scanBox.Focus();
         }

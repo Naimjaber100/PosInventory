@@ -479,6 +479,11 @@ namespace Inventory
                 button.AskPrice = !button.AskPrice;
                 await SaveButtonAsync(button);
             }
+            else if (e.ColumnIndex == showPriceColumn.Index)
+            {
+                button.ShowPrice = !button.ShowPrice;
+                await SaveButtonAsync(button);
+            }
             else if (e.ColumnIndex == showColumn.Index)
             {
                 button.IsActive = !button.IsActive;
@@ -612,7 +617,7 @@ namespace Inventory
         private void itemsGrid_CellMouseEnter(object? sender, DataGridViewCellEventArgs e)
         {
             var clickable = e.RowIndex >= 0 && (e.ColumnIndex == colorColumn.Index || e.ColumnIndex == askPriceColumn.Index
-                                                || e.ColumnIndex == showColumn.Index || e.ColumnIndex == removeColumn.Index);
+                                                || e.ColumnIndex == showPriceColumn.Index || e.ColumnIndex == showColumn.Index || e.ColumnIndex == removeColumn.Index);
             itemsGrid.Cursor = e.RowIndex >= 0 && e.ColumnIndex == gripColumn.Index ? Cursors.SizeAll
                 : clickable ? Cursors.Hand
                 : e.RowIndex >= 0 && e.ColumnIndex == labelColumn.Index ? Cursors.IBeam
@@ -654,7 +659,7 @@ namespace Inventory
             var button = _buttons[e.RowIndex];
             var col = e.ColumnIndex;
             if (col != itemColumn.Index && col != labelColumn.Index && col != colorColumn.Index
-                && col != askPriceColumn.Index && col != showColumn.Index)
+                && col != askPriceColumn.Index && col != showPriceColumn.Index && col != showColumn.Index)
                 return;
 
             e.Paint(e.ClipBounds, DataGridViewPaintParts.Background | DataGridViewPaintParts.Border | DataGridViewPaintParts.SelectionBackground);
@@ -717,7 +722,9 @@ namespace Inventory
             }
             else
             {
-                DrawSwitch(g, r, col == askPriceColumn.Index ? button.AskPrice : button.IsActive);
+                DrawSwitch(g, r, col == askPriceColumn.Index ? button.AskPrice
+                                 : col == showPriceColumn.Index ? button.ShowPrice
+                                 : button.IsActive);
             }
             e.Handled = true;
         }

@@ -103,7 +103,7 @@ namespace Inventory
                 _grid.DataSource = _shifts;
                 var open = _shifts.Count(s => s.IsOpen);
                 _countLabel.Text = _shifts.Count == 0 ? "No shifts: a shift opens when a user opens the cashier screen."
-                    : $"{open} open  ·  {_shifts.Count - open} ended  ·  sales {_shifts.Sum(s => s.SalesLbp - s.RefundsLbp):#,0} LBP";
+                    : $"{open} open  ·  {_shifts.Count - open} ended  ·  sales {_shifts.Sum(s => s.SalesLbp - s.RefundsLbp):#,0} LBP  ·  profit {_shifts.Sum(s => s.ProfitLbp):#,0} LBP";
                 if (_shifts.FindIndex(s => s.ShiftId == selectId) is var index and >= 0)
                     _grid.CurrentCell = _grid.Rows[index].Cells.Cast<DataGridViewCell>().First(c => c.Visible);
             }
@@ -231,6 +231,7 @@ namespace Inventory
                 new("Sales", M(shifts.Sum(s => s.SalesLbp))),
                 new("Refunds", M(-shifts.Sum(s => s.RefundsLbp))),
                 new("NET SALES", M(shifts.Sum(s => s.SalesLbp - s.RefundsLbp)), Strong: true),
+                new("TOTAL PROFIT", M(shifts.Sum(s => s.ProfitLbp)), Strong: true),
                 new("Card", M(shifts.Sum(s => s.CardLbp))),
                 new("On account (unpaid)", M(shifts.Sum(s => s.OnAccountLbp))),
             };
@@ -308,7 +309,7 @@ namespace Inventory
             FormBorderStyle = FormBorderStyle.FixedDialog;
             MinimizeBox = MaximizeBox = false;
             ShowInTaskbar = false;
-            ClientSize = new Size(520, 560);
+            ClientSize = new Size(520, 620);
             Font = new Font("Segoe UI", 10F);
 
             var table = new TableLayoutPanel { Dock = DockStyle.Fill, ColumnCount = 2, Padding = new Padding(18, 14, 18, 4), AutoScroll = true };
@@ -335,6 +336,8 @@ namespace Inventory
             Row("Invoices / returns", $"{shift.Invoices} / {shift.Returns}");
             Row("Sales", Money(shift.SalesLbp));
             Row("Refunds", Money(-shift.RefundsLbp));
+            Row("Net sales", Money(shift.SalesLbp - shift.RefundsLbp), strong: true);
+            Row("Profit", Money(shift.ProfitLbp), strong: true);
             Row("Card", Money(shift.CardLbp));
             Row("On account (unpaid)", Money(shift.OnAccountLbp));
             if (shift.ClientCashLbp != 0 || shift.ClientCashUsd != 0)

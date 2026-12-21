@@ -131,8 +131,8 @@ namespace Inventory
             // bodyTable
             // 
             bodyTable.ColumnCount = 2;
-            bodyTable.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 62F));
-            bodyTable.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 38F));
+            bodyTable.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 40F));
+            bodyTable.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 60F));
             bodyTable.Controls.Add(leftPanel, 0, 0);
             bodyTable.Controls.Add(rightPanel, 1, 0);
             bodyTable.Dock = DockStyle.Fill;

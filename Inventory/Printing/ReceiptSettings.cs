@@ -29,6 +29,12 @@ namespace Inventory.Printing
         /// paper is cut; the Windows driver's page size plays no part. false: through the Windows driver (any printer).
         /// </summary>
         public bool EscPos { get; set; } = true;
+
+        /// <summary>
+        /// true: the cash drawer (plugged into the receipt printer) opens on every invoice and return saved, whether the
+        /// receipt prints or not (Enabled / PrintAfterSale off too); it needs only PrinterName. false: never.
+        /// </summary>
+        public bool OpenDrawer { get; set; } = true;
         public string Footer { get; set; } = "Thank you for shopping with us";
 
         /// <summary>The company logo for the top of the receipt (Settings > Company; CompanyLogo), null = none. Same for every computer.</summary>
@@ -70,6 +76,8 @@ namespace Inventory.Printing
                         settings.PaperWidthMm = width == 58 ? 58 : 80; break;
                     case "escpos" when value.ValueKind is JsonValueKind.True or JsonValueKind.False:
                         settings.EscPos = value.GetBoolean(); break;
+                    case "opendrawer" when value.ValueKind is JsonValueKind.True or JsonValueKind.False:
+                        settings.OpenDrawer = value.GetBoolean(); break;
                 }
             }
             return settings;
@@ -87,6 +95,7 @@ namespace Inventory.Printing
                 Copies = config.Copies,
                 PaperWidthMm = config.PaperWidthMm,
                 EscPos = config.EscPos,
+                OpenDrawer = config.OpenDrawer,
             };
             settings.Footer = await repo.GetSettingAsync("receipt_footer", settings.Footer) ?? string.Empty;
             try { settings.Logo = await new CompanyRepository().GetLogoAsync(); }
@@ -100,7 +109,7 @@ namespace Inventory.Printing
         {
             var path = ConfigFilePath;
             JsonObject root;
-            try { root = File.Exists(path) ? JsonNode.Parse(await File.ReadAllTextAsync(path)) as JsonObject ?? new JsonObject() : new JsonObject(); }
+            try { root = File.Exists(path) ? JsonNode.Parse(await File.ReadAllTextAsync(path), documentOptions: new JsonDocumentOptions { CommentHandling = JsonCommentHandling.Skip, AllowTrailingCommas = true }) as JsonObject ?? new JsonObject() : new JsonObject(); }
             catch (JsonException) { root = new JsonObject(); }   // a broken file is written again
             root[Section] = new JsonObject
             {
@@ -110,6 +119,7 @@ namespace Inventory.Printing
                 ["Copies"] = Copies,
                 ["PaperWidthMm"] = PaperWidthMm,
                 ["EscPos"] = EscPos,
+                ["OpenDrawer"] = OpenDrawer,
             };
             try
             {
@@ -119,7 +129,7 @@ namespace Inventory.Printing
             {
                 throw new InvalidOperationException($"Could not write {path}:\n{ex.Message}\n\nRun the program once as administrator, or give Windows users write access to its folder.");
             }
-            FromConfig = new ReceiptSettings { Enabled = Enabled, PrinterName = PrinterName.Trim(), PrintAfterSale = PrintAfterSale, Copies = Copies, PaperWidthMm = PaperWidthMm, EscPos = EscPos };
+            FromConfig = new ReceiptSettings { Enabled = Enabled, PrinterName = PrinterName.Trim(), PrintAfterSale = PrintAfterSale, Copies = Copies, PaperWidthMm = PaperWidthMm, EscPos = EscPos, OpenDrawer = OpenDrawer };
 
             await new SaleRepository().SetSettingAsync("receipt_footer", Footer.Trim());
             Current = this;

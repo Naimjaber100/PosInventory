@@ -26,6 +26,20 @@ namespace Inventory.Printing
             SendRaw(printerName, renderer.DocumentName, job.ToArray());
         }
 
+        /// <summary>
+        /// Opens the cash drawer plugged into the printer (RJ11 "DK" socket): ESC p m t1 t2 = a pulse on pin m.
+        /// Sent on both pins (2 and 5), so it works whichever pin the drawer is wired to. Prints nothing.
+        /// </summary>
+        public static void OpenDrawer(string printerName)
+        {
+            var kick = new byte[]
+            {
+                0x1B, 0x70, 0x00, 0x19, 0xFA,   // ESC p 0: pin 2, on 50 ms, off 500 ms
+                0x1B, 0x70, 0x01, 0x19, 0xFA,   // ESC p 1: pin 5
+            };
+            SendRaw(printerName, "Cash drawer", kick);
+        }
+
         // GS v 0: raster picture, 1 bit per dot, 8 dots per byte, left dot = high bit; dark pixels print
         private static void AddPicture(List<byte> job, Bitmap bitmap)
         {

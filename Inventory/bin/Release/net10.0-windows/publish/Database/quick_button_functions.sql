@@ -30,12 +30,16 @@ ALTER TABLE public.pos_quick_buttons
 -- true = the cashier types the price when selling it (open price)
 ALTER TABLE public.pos_quick_buttons
     ADD COLUMN IF NOT EXISTS ask_price boolean NOT NULL DEFAULT false;
+-- true = the button shows its price under the name; false = only the name (more room for it)
+ALTER TABLE public.pos_quick_buttons
+    ADD COLUMN IF NOT EXISTS show_price boolean NOT NULL DEFAULT true;
 CREATE INDEX IF NOT EXISTS ix_pos_quick_buttons_group ON public.pos_quick_buttons (group_id);
 
 DROP FUNCTION IF EXISTS public.fn_quick_button_get_all(boolean);
 DROP FUNCTION IF EXISTS public.fn_quick_button_save(integer, integer, text, text, integer, boolean);
 DROP FUNCTION IF EXISTS public.fn_quick_button_save(integer, integer, integer, text, text, integer, boolean);
 DROP FUNCTION IF EXISTS public.fn_quick_button_save(integer, integer, integer, text, text, boolean, boolean);
+DROP FUNCTION IF EXISTS public.fn_quick_button_save(integer, integer, integer, text, text, boolean, boolean, boolean);
 DROP FUNCTION IF EXISTS public.fn_quick_button_delete(integer);
 DROP FUNCTION IF EXISTS public.fn_quick_button_reorder(integer[]);
 DROP FUNCTION IF EXISTS public.fn_quick_button_add_category(integer, integer);
@@ -58,7 +62,7 @@ RETURNS TABLE (
     button_id integer, group_id integer, caption varchar, color varchar, sort_order integer, is_active boolean,
     ask_price boolean, packaging_id integer, product_id integer, item_name text, packaging_name varchar,
     barcode varchar, sale_price numeric, factor numeric, is_weighted boolean, base_unit varchar, stock_qty numeric,
-    vat_rate numeric)
+    vat_rate numeric, show_price boolean)
 LANGUAGE sql STABLE
 AS $$
     SELECT qb.button_id, qb.group_id, qb.caption, qb.color, qb.sort_order, qb.is_active, qb.ask_price,
@@ -69,7 +73,7 @@ AS $$
                 THEN (SELECT min(floor(c.stock_qty / b.quantity)) FROM bundle_items b
                       JOIN products c ON c.product_id = b.component_product_id WHERE b.bundle_product_id = p.product_id)
                 ELSE p.stock_qty END,
-           p.vat_rate
+           p.vat_rate, qb.show_price
     FROM pos_quick_buttons qb
     JOIN product_packaging pk  ON pk.packaging_id = qb.packaging_id
     JOIN products p            ON p.product_id = pk.product_id
@@ -79,11 +83,11 @@ AS $$
     ORDER BY g.sort_order NULLS LAST, g.group_id, qb.sort_order, qb.button_id;
 $$;
 
--- Updates a button (label, tab, color, ask price, show); returns its id.
+-- Updates a button (label, tab, color, ask price, show, show price); returns its id.
 -- Moving it to another tab puts it at the end of that tab.
 CREATE OR REPLACE FUNCTION public.fn_quick_button_save(
     p_button_id integer, p_group_id integer, p_packaging_id integer, p_caption text, p_color text,
-    p_ask_price boolean DEFAULT false, p_is_active boolean DEFAULT true)
+    p_ask_price boolean DEFAULT false, p_is_active boolean DEFAULT true, p_show_price boolean DEFAULT true)
 RETURNS integer
 LANGUAGE plpgsql
 AS $$
@@ -102,10 +106,10 @@ BEGIN
     END IF;
 
     IF p_button_id IS NULL THEN
-        INSERT INTO pos_quick_buttons (group_id, packaging_id, caption, color, sort_order, ask_price, is_active)
+        INSERT INTO pos_quick_buttons (group_id, packaging_id, caption, color, sort_order, ask_price, is_active, show_price)
         VALUES (p_group_id, p_packaging_id, nullif(trim(p_caption), ''), nullif(trim(p_color), ''),
                 (SELECT coalesce(max(sort_order), 0) + 1 FROM pos_quick_buttons WHERE group_id IS NOT DISTINCT FROM p_group_id),
-                coalesce(p_ask_price, false), coalesce(p_is_active, true))
+                coalesce(p_ask_price, false), coalesce(p_is_active, true), coalesce(p_show_price, true))
         RETURNING button_id INTO v_id;
     ELSE
         UPDATE pos_quick_buttons qb
@@ -117,7 +121,8 @@ BEGIN
             caption      = nullif(trim(p_caption), ''),
             color        = nullif(trim(p_color), ''),
             ask_price    = coalesce(p_ask_price, qb.ask_price),
-            is_active    = coalesce(p_is_active, qb.is_active)
+            is_active    = coalesce(p_is_active, qb.is_active),
+            show_price   = coalesce(p_show_price, qb.show_price)
         WHERE qb.button_id = p_button_id
         RETURNING qb.button_id INTO v_id;
         IF v_id IS NULL THEN

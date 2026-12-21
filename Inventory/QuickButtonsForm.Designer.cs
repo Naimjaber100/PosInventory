@@ -58,6 +58,7 @@ namespace Inventory
             priceColumn = new DataGridViewTextBoxColumn();
             colorColumn = new DataGridViewTextBoxColumn();
             askPriceColumn = new DataGridViewTextBoxColumn();
+            showPriceColumn = new DataGridViewTextBoxColumn();
             showColumn = new DataGridViewTextBoxColumn();
             removeColumn = new DataGridViewTextBoxColumn();
             rowMenu = new ContextMenuStrip(components);
@@ -320,7 +321,7 @@ namespace Inventory
             itemsGrid.ColumnHeadersDefaultCellStyle = dataGridViewCellStyle1;
             itemsGrid.ColumnHeadersHeight = 38;
             itemsGrid.ColumnHeadersHeightSizeMode = DataGridViewColumnHeadersHeightSizeMode.DisableResizing;
-            itemsGrid.Columns.AddRange(new DataGridViewColumn[] { gripColumn, itemColumn, labelColumn, priceColumn, colorColumn, askPriceColumn, showColumn, removeColumn });
+            itemsGrid.Columns.AddRange(new DataGridViewColumn[] { gripColumn, itemColumn, labelColumn, priceColumn, colorColumn, askPriceColumn, showPriceColumn, showColumn, removeColumn });
             itemsGrid.ContextMenuStrip = rowMenu;
             dataGridViewCellStyle5.Alignment = DataGridViewContentAlignment.MiddleLeft;
             dataGridViewCellStyle5.BackColor = Color.White;
@@ -424,7 +425,17 @@ namespace Inventory
             askPriceColumn.ReadOnly = true;
             askPriceColumn.SortMode = DataGridViewColumnSortMode.NotSortable;
             askPriceColumn.Width = 90;
-            // 
+            //
+            // showPriceColumn
+            //
+            showPriceColumn.AutoSizeMode = DataGridViewAutoSizeColumnMode.None;
+            showPriceColumn.HeaderText = "SHOW PRICE";
+            showPriceColumn.MinimumWidth = 6;
+            showPriceColumn.Name = "showPriceColumn";
+            showPriceColumn.ReadOnly = true;
+            showPriceColumn.SortMode = DataGridViewColumnSortMode.NotSortable;
+            showPriceColumn.Width = 100;
+            //
             // showColumn
             // 
             showColumn.AutoSizeMode = DataGridViewAutoSizeColumnMode.None;
@@ -713,6 +724,7 @@ namespace Inventory
         private DataGridViewTextBoxColumn priceColumn;
         private DataGridViewTextBoxColumn colorColumn;
         private DataGridViewTextBoxColumn askPriceColumn;
+        private DataGridViewTextBoxColumn showPriceColumn;
         private DataGridViewTextBoxColumn showColumn;
         private DataGridViewTextBoxColumn removeColumn;
         private ContextMenuStrip rowMenu;

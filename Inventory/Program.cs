@@ -2,6 +2,10 @@ namespace Inventory
 {
     internal static class Program
     {
+        // appsettings.json may have // comments (e.g. a second connection string switched off) and trailing commas
+        private static readonly System.Text.Json.JsonDocumentOptions JsonOptions =
+            new() { CommentHandling = System.Text.Json.JsonCommentHandling.Skip, AllowTrailingCommas = true };
+
         /// <summary>
         ///  The main entry point for the application.
         /// </summary>
@@ -16,7 +20,7 @@ namespace Inventory
                 var path = System.IO.Path.Combine(AppContext.BaseDirectory, "appsettings.json");
                 if (System.IO.File.Exists(path))
                 {
-                    using var doc = System.Text.Json.JsonDocument.Parse(System.IO.File.ReadAllText(path));
+                    using var doc = System.Text.Json.JsonDocument.Parse(System.IO.File.ReadAllText(path), JsonOptions);
                     if (doc.RootElement.TryGetProperty("ConnectionStrings", out var csSection) &&
                         csSection.TryGetProperty("DefaultConnection", out var defaultConn))
                     {
@@ -34,7 +38,7 @@ namespace Inventory
                 var localPath = System.IO.Path.Combine(AppContext.BaseDirectory, "appsettings.local.json");
                 if (System.IO.File.Exists(localPath))
                 {
-                    using var local = System.Text.Json.JsonDocument.Parse(System.IO.File.ReadAllText(localPath));
+                    using var local = System.Text.Json.JsonDocument.Parse(System.IO.File.ReadAllText(localPath), JsonOptions);
                     if (local.RootElement.TryGetProperty("OpenAI", out _))
                     {
                         var fromLocal = Ai.OpenAiSettings.Read(local.RootElement);
