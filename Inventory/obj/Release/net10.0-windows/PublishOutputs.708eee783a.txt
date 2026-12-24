@@ -15,10 +15,13 @@ C:\Projects\Inventory\Inventory\bin\Release\net10.0-windows\publish\Database\rep
 C:\Projects\Inventory\Inventory\bin\Release\net10.0-windows\publish\Database\scale_functions.sql
 C:\Projects\Inventory\Inventory\bin\Release\net10.0-windows\publish\Database\shift_functions.sql
 C:\Projects\Inventory\Inventory\bin\Release\net10.0-windows\publish\Database\stock_adjustment_functions.sql
+C:\Projects\Inventory\Inventory\bin\Release\net10.0-windows\publish\Database\sync_outbox.sql
+C:\Projects\Inventory\Inventory\bin\Release\net10.0-windows\publish\Database\sync_payload.sql
 C:\Projects\Inventory\Inventory\bin\Release\net10.0-windows\publish\Database\user_functions.sql
 C:\Projects\Inventory\Inventory\bin\Release\net10.0-windows\publish\Database\user_tracking.sql
 C:\Projects\Inventory\Inventory\bin\Release\net10.0-windows\publish\Deploy\app_user.sql
 C:\Projects\Inventory\Inventory\bin\Release\net10.0-windows\publish\Deploy\fix_sequences.sql
+C:\Projects\Inventory\Inventory\bin\Release\net10.0-windows\publish\Deploy\Install-SyncService.ps1
 C:\Projects\Inventory\Inventory\bin\Release\net10.0-windows\publish\Deploy\schema.sql
 C:\Projects\Inventory\Inventory\bin\Release\net10.0-windows\publish\Deploy\seed.sql
 C:\Projects\Inventory\Inventory\bin\Release\net10.0-windows\publish\Deploy\Setup-Server.cmd

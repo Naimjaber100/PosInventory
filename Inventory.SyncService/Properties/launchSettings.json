@@ -1,0 +1,11 @@
+{
+  "profiles": {
+    "Inventory.SyncService": {
+      "commandName": "Project",
+      "commandLineArgs": "--settings ../Inventory/bin/Debug/net10.0-windows",
+      "environmentVariables": {
+        "DOTNET_ENVIRONMENT": "Development"
+      }
+    }
+  }
+}

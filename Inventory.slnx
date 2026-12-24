@@ -1,3 +1,5 @@
 <Solution>
   <Project Path="Inventory/Inventory.csproj" />
+  <Project Path="Inventory.Sync/Inventory.Sync.csproj" />
+  <Project Path="Inventory.SyncService/Inventory.SyncService.csproj" />
 </Solution>

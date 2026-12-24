@@ -56,18 +56,27 @@ namespace Inventory
 
             if (!CheckLicense()) return;
 
-            // Login, then the user's main window: back office for a Manager, cashier for a User.
-            // Closing it (or Log out) comes back to the login screen; the app exits from there.
-            while (true)
+            // Online sync in the background while the program is open, when appsettings.json "Sync:Enabled" is true
+            SyncBackground.Start();
+            try
             {
-                using (var login = new LoginForm())
+                // Login, then the user's main window: back office for a Manager, cashier for a User.
+                // Closing it (or Log out) comes back to the login screen; the app exits from there.
+                while (true)
                 {
-                    if (login.ShowDialog() != DialogResult.OK) return;
-                }
+                    using (var login = new LoginForm())
+                    {
+                        if (login.ShowDialog() != DialogResult.OK) return;
+                    }
 
-                Application.Run(AppSession.IsManager ? new Form1() : new CashierForm());
-                foreach (var left in Application.OpenForms.Cast<Form>().ToList()) left.Dispose();   // nothing stays open behind the login
-                AppSession.SignOut();
+                    Application.Run(AppSession.IsManager ? new Form1() : new CashierForm());
+                    foreach (var left in Application.OpenForms.Cast<Form>().ToList()) left.Dispose();   // nothing stays open behind the login
+                    AppSession.SignOut();
+                }
+            }
+            finally
+            {
+                SyncBackground.Stop();
             }
         }
 

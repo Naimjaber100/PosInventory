@@ -1,0 +1,16 @@
+C:\Projects\Inventory\Inventory.Sync\bin\Debug\net10.0\Inventory.Sync.deps.json
+C:\Projects\Inventory\Inventory.Sync\bin\Debug\net10.0\Inventory.Sync.dll
+C:\Projects\Inventory\Inventory.Sync\bin\Debug\net10.0\Inventory.Sync.pdb
+C:\Projects\Inventory\Inventory.Sync\obj\Debug\net10.0\Inventory.Sync.csproj.AssemblyReference.cache
+C:\Projects\Inventory\Inventory.Sync\obj\Debug\net10.0\Inventory.Sync.GeneratedMSBuildEditorConfig.editorconfig
+C:\Projects\Inventory\Inventory.Sync\obj\Debug\net10.0\Inventory.Sync.AssemblyInfoInputs.cache
+C:\Projects\Inventory\Inventory.Sync\obj\Debug\net10.0\Inventory.Sync.AssemblyInfo.cs
+C:\Projects\Inventory\Inventory.Sync\obj\Debug\net10.0\Inventory.Sync.csproj.CoreCompileInputs.cache
+C:\Projects\Inventory\Inventory.Sync\obj\Debug\net10.0\Inventory.Sync.sourcelink.json
+C:\Projects\Inventory\Inventory.Sync\obj\Debug\net10.0\Inventory.Sync.dll
+C:\Projects\Inventory\Inventory.Sync\obj\Debug\net10.0\refint\Inventory.Sync.dll
+C:\Projects\Inventory\Inventory.Sync\obj\Debug\net10.0\Inventory.Sync.pdb
+C:\Projects\Inventory\Inventory.Sync\obj\Debug\net10.0\ref\Inventory.Sync.dll
+C:\Users\naim.jaber\AppData\Local\Temp\claude\s\331881102352\scratchpad\buildcheck\Inventory.Sync.deps.json
+C:\Users\naim.jaber\AppData\Local\Temp\claude\s\331881102352\scratchpad\buildcheck\Inventory.Sync.dll
+C:\Users\naim.jaber\AppData\Local\Temp\claude\s\331881102352\scratchpad\buildcheck\Inventory.Sync.pdb

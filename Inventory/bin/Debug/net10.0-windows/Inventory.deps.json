@@ -10,6 +10,7 @@
         "dependencies": {
           "ClosedXML": "0.105.1",
           "Dapper": "2.1.89",
+          "Inventory.Sync": "1.0.0",
           "Npgsql": "10.0.3",
           "System.IO.Ports": "10.0.13"
         },
@@ -309,6 +310,18 @@
             "fileVersion": "10.0.1326.50504"
           }
         }
+      },
+      "Inventory.Sync/1.0.0": {
+        "dependencies": {
+          "Dapper": "2.1.89",
+          "Npgsql": "10.0.3"
+        },
+        "runtime": {
+          "Inventory.Sync.dll": {
+            "assemblyVersion": "1.0.0.0",
+            "fileVersion": "1.0.0.0"
+          }
+        }
       }
     }
   },
@@ -520,6 +533,11 @@
       "sha512": "sha512-zue8QfWrs2OYJUS/LmI2fnm8h8wF0TEi/dVO+bqMBZQQw+M3B1FxRrpmNQ/ymOPD12HL40x1oSwzrfzgIxXE7g==",
       "path": "system.io.ports/10.0.13",
       "hashPath": "system.io.ports.10.0.13.nupkg.sha512"
+    },
+    "Inventory.Sync/1.0.0": {
+      "type": "project",
+      "serviceable": false,
+      "sha512": ""
     }
   }
 }

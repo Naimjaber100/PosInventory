@@ -1320,6 +1320,20 @@
             "rid": "win"
           }
         }
+      },
+      "Inventory.Sync/1.0.0": {
+        "type": "project",
+        "framework": ".NETCoreApp,Version=v10.0",
+        "dependencies": {
+          "Dapper": "2.1.89",
+          "Npgsql": "10.0.3"
+        },
+        "compile": {
+          "bin/placeholder/Inventory.Sync.dll": {}
+        },
+        "runtime": {
+          "bin/placeholder/Inventory.Sync.dll": {}
+        }
       }
     }
   },
@@ -2154,12 +2168,18 @@
         "system.io.ports.nuspec",
         "useSharedDesignerContext.txt"
       ]
+    },
+    "Inventory.Sync/1.0.0": {
+      "type": "project",
+      "path": "../Inventory.Sync/Inventory.Sync.csproj",
+      "msbuildProject": "../Inventory.Sync/Inventory.Sync.csproj"
     }
   },
   "projectFileDependencyGroups": {
     "net10.0-windows": [
       "ClosedXML >= 0.105.1",
       "Dapper >= 2.1.89",
+      "Inventory.Sync >= 1.0.0",
       "Npgsql >= 10.0.3",
       "System.IO.Ports >= 10.0.13"
     ]
@@ -2199,7 +2219,11 @@
         "net10.0-windows": {
           "framework": "net10.0-windows7.0",
           "targetAlias": "net10.0-windows",
-          "projectReferences": {}
+          "projectReferences": {
+            "C:\\Projects\\Inventory\\Inventory.Sync\\Inventory.Sync.csproj": {
+              "projectPath": "C:\\Projects\\Inventory\\Inventory.Sync\\Inventory.Sync.csproj"
+            }
+          }
         }
       },
       "warningProperties": {

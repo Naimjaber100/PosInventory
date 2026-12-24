@@ -136,3 +136,12 @@ C:\Users\naim.jaber\AppData\Local\Temp\itembuild\Inventory.deps.json
 C:\Users\naim.jaber\AppData\Local\Temp\itembuild\Inventory.runtimeconfig.json
 C:\Users\naim.jaber\AppData\Local\Temp\itembuild\Inventory.dll
 C:\Users\naim.jaber\AppData\Local\Temp\itembuild\Inventory.pdb
+C:\Users\naim.jaber\AppData\Local\Temp\claude\s\331881102352\scratchpad\buildcheck\appsettings.json
+C:\Users\naim.jaber\AppData\Local\Temp\claude\s\331881102352\scratchpad\buildcheck\appsettings.local.json
+C:\Users\naim.jaber\AppData\Local\Temp\claude\s\331881102352\scratchpad\buildcheck\Inventory.exe
+C:\Users\naim.jaber\AppData\Local\Temp\claude\s\331881102352\scratchpad\buildcheck\Inventory.deps.json
+C:\Users\naim.jaber\AppData\Local\Temp\claude\s\331881102352\scratchpad\buildcheck\Inventory.runtimeconfig.json
+C:\Users\naim.jaber\AppData\Local\Temp\claude\s\331881102352\scratchpad\buildcheck\Inventory.dll
+C:\Users\naim.jaber\AppData\Local\Temp\claude\s\331881102352\scratchpad\buildcheck\Inventory.pdb
+C:\Projects\Inventory\Inventory\bin\Debug\net10.0-windows\Inventory.Sync.dll
+C:\Projects\Inventory\Inventory\bin\Debug\net10.0-windows\Inventory.Sync.pdb
